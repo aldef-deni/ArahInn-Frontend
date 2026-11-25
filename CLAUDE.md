@@ -88,6 +88,23 @@ cron berikutnya sampai 5 kali, lalu berhenti dengan pesan di
 - Hitungannya ada di backend (`App\Support\KetersediaanKamar`). Jangan
   menghitung ulang di frontend.
 
+## Hotel mitra (RateHawk)
+
+- **Satu sumber format: `src/utils/supplierFormat.js`** (tenggat pembatalan,
+  pajak di hotel, kebijakan hotel) + komponen `SupplierPolicies` &
+  `SupplierOrderDetail`. Jangan memformat sendiri di tiap layar — dulu layar
+  sesudah pemesanan tidak menampilkan kamar, pajak, pembatalan, maupun
+  kebijakan sama sekali (catatan sertifikasi ETG Nov 2026).
+- **Waktu dari ETG adalah UTC TANPA akhiran zona** ("2027-01-14T00:00:00").
+  `new Date()` membacanya sebagai waktu LOKAL → tenggat bergeser 7 jam di WIB.
+  Selalu lewat `parseUtc()` / `formatTenggat()`, dan tampilkan zonanya.
+- Halaman depan memilih kamar, umur anak per kamar, dan kewarganegaraan
+  sebelum mencari (parameter `occ` + `residencyStore`), sama dengan halaman
+  hasil. `GuestPicker` merender panel lewat portal — kartu pencarian halaman
+  depan memakai `overflow-hidden` + `backdrop-blur` yang memotong panel biasa.
+- Polling status pemesanan memakai `refetchIntervalInBackground: true`;
+  server juga memeriksa sendiri, jadi menutup halaman tidak menghentikannya.
+
 ## Sebelum menyatakan selesai
 
 Build lokal (`npx vite build`) **tidak** menangkap ikon lucide yang dipakai tapi

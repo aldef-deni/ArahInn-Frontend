@@ -20,6 +20,9 @@ import PromoFlyerCarousel from '@/components/PromoFlyerCarousel'
 import CampaignBanner from '@/components/CampaignBanner'
 import BlurSelect from '@/components/ui/BlurSelect'
 import DestinationSearch from '@/components/ui/DestinationSearch'
+import GuestPicker from '@/components/hotel/GuestPicker'
+import ResidencySelect from '@/components/hotel/ResidencySelect'
+import { occupancyBawaan, encodeOccupancy, totalTamu } from '@/utils/occupancy'
 import Racket from '@/components/icons/Racket'
 import SEO from '@/components/SEO'
 
@@ -206,6 +209,12 @@ export default function Home() {
   const [form, setForm] = useState({
     q: '', category: '', checkIn: today, checkOut: tomorrow, guests: 2
   })
+  // Kamar & tamu per kamar (termasuk umur anak) SUDAH dipilih di halaman
+  // depan, bukan baru di halaman hasil. Dulu tamu yang mencari dari sini
+  // melihat harga 1 kamar dewasa saja, lalu harganya berubah setelah kamar
+  // atau anak ditambahkan (catatan sertifikasi ETG #8, #10). Bentuknya sama
+  // persis dengan halaman hasil: dibawa lewat parameter `occ`.
+  const [occupancy, setOccupancy] = useState(occupancyBawaan)
 
   const { data: featured } = useQuery({
     queryKey: ['hotels-featured'],
@@ -228,7 +237,8 @@ export default function Home() {
     if (form.category) params.set('category', form.category)
     params.set('checkIn',  form.checkIn)
     params.set('checkOut', form.checkOut)
-    params.set('guests',   form.guests)
+    params.set('guests',   totalTamu(occupancy))
+    params.set('occ',      encodeOccupancy(occupancy))
     navigate(`/search?${params}`)
   }
 
@@ -359,7 +369,8 @@ export default function Home() {
                     onNearMe={(lat, lng) => {
                       const p = new URLSearchParams()
                       p.set('lat', lat); p.set('lng', lng)
-                      p.set('checkIn', form.checkIn); p.set('checkOut', form.checkOut); p.set('guests', form.guests)
+                      p.set('checkIn', form.checkIn); p.set('checkOut', form.checkOut)
+                      p.set('guests', totalTamu(occupancy)); p.set('occ', encodeOccupancy(occupancy))
                       navigate(`/search?${p}`)
                     }}
                     placeholder={t('hero.cityHotelPlaceholder')}
@@ -433,11 +444,7 @@ export default function Home() {
                   <Users className="w-5 h-5 text-slate-400 lg:text-white/50 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="text-[10px] font-bold text-slate-400 lg:text-white/50 uppercase tracking-widest mb-0.5">{t('search.guests')}</p>
-                    <BlurSelect
-                      value={form.guests}
-                      onChange={v => setForm({ ...form, guests: v })}
-                      options={[1,2,3,4,5,6].map(n => ({ value: n, label: `${n} ${t('search.guestUnit')}` }))}
-                    />
+                    <GuestPicker variant="polos" value={occupancy} onChange={setOccupancy} />
                   </div>
                 </div>
               </div>
@@ -451,6 +458,15 @@ export default function Home() {
                 </button>
               </div>
             </form>
+
+            {/* Kewarganegaraan tamu — sebagian hotel menetapkan harga menurut
+                negara paspor, jadi dipilih SEBELUM mencari, bukan baru di
+                halaman hasil (catatan sertifikasi ETG #12). Nilainya disimpan
+                di store bersama dan terbawa ke halaman hasil & halaman hotel. */}
+            <div className="flex flex-wrap items-center gap-2 px-4 sm:px-5 py-2.5 border-t border-slate-100 lg:border-white/15">
+              <ResidencySelect variant="terang" className="lg:hidden" />
+              <ResidencySelect variant="gelap" className="hidden lg:inline-flex" />
+            </div>
 
             {/* Popular cities */}
             <div className="flex flex-wrap gap-1.5 sm:gap-2 px-4 sm:px-5 py-3 border-t border-slate-100 lg:border-white/15 items-center">

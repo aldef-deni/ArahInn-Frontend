@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Users, Plus, Minus, ChevronDown, X } from 'lucide-react'
 import {
@@ -18,18 +19,56 @@ import {
  * berbeda adalah hal biasa (orang tua di satu kamar, anak-anak di kamar lain),
  * dan ETG memakai tepat kasus itu sebagai skenario sertifikasi multiroom.
  */
-export default function GuestPicker({ value, onChange, className = '' }) {
+/*
+ * `variant`:
+ *   'kotak' — tombol berbingkai (halaman hasil pencarian)
+ *   'polos' — tanpa bingkai/ikon, menyatu dengan sel form halaman depan
+ *
+ * Panel dirender lewat PORTAL ke <body>. Kartu pencarian halaman depan memakai
+ * `overflow-hidden` + `backdrop-blur`, yang memotong panel `absolute` maupun
+ * `fixed` di dalamnya — pola yang sama dengan ResidencySelect & BlurSelect.
+ */
+export default function GuestPicker({ value, onChange, className = '', variant = 'kotak' }) {
   const { t } = useTranslation()
   const [buka, setBuka] = useState(false)
+  const [posisi, setPosisi] = useState(null)
   const wadah = useRef(null)
+  const panel = useRef(null)
 
-  // Tutup saat klik di luar. Tanpa ini panelnya menutupi hasil pencarian dan
-  // satu-satunya cara menutupnya adalah menekan tombolnya lagi.
+  const hitungPosisi = () => {
+    const r = wadah.current?.getBoundingClientRect()
+    if (!r) return
+    const lebar = Math.min(352, window.innerWidth - 32)
+    setPosisi({
+      top : r.bottom + 8,
+      left: Math.max(16, Math.min(r.right - lebar, window.innerWidth - lebar - 16)),
+      width: lebar,
+    })
+  }
+
+  const alihkan = () => {
+    if (buka) { setBuka(false); return }
+    hitungPosisi()
+    setBuka(true)
+  }
+
+  // Tutup saat klik di luar (tombol maupun panel portal). Tanpa ini panelnya
+  // menutupi hasil pencarian dan satu-satunya cara menutupnya adalah menekan
+  // tombolnya lagi. Posisi dihitung ulang saat halaman digulir/diubah ukurannya.
   useEffect(() => {
     if (!buka) return
-    const diLuar = (e) => { if (wadah.current && !wadah.current.contains(e.target)) setBuka(false) }
+    const diLuar = (e) => {
+      if (wadah.current?.contains(e.target) || panel.current?.contains(e.target)) return
+      setBuka(false)
+    }
     document.addEventListener('mousedown', diLuar)
-    return () => document.removeEventListener('mousedown', diLuar)
+    window.addEventListener('scroll', hitungPosisi, true)
+    window.addEventListener('resize', hitungPosisi)
+    return () => {
+      document.removeEventListener('mousedown', diLuar)
+      window.removeEventListener('scroll', hitungPosisi, true)
+      window.removeEventListener('resize', hitungPosisi)
+    }
   }, [buka])
 
   const rooms = Array.isArray(value) && value.length ? value : [{ adults: 2, children: [] }]
@@ -59,19 +98,33 @@ export default function GuestPicker({ value, onChange, className = '' }) {
 
   return (
     <div ref={wadah} className={`relative ${className}`}>
-      <button
-        type="button" onClick={() => setBuka(v => !v)}
-        className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-left hover:border-slate-300"
-      >
-        <span className="flex items-center gap-2 min-w-0">
-          <Users className="w-4 h-4 text-slate-400 shrink-0" />
+      {variant === 'polos' ? (
+        <button
+          type="button" onClick={alihkan}
+          className="w-full flex items-center justify-between gap-1 bg-transparent text-left text-slate-800 lg:text-white text-sm font-semibold lg:font-medium"
+        >
           <span className="truncate">{ringkas}</span>
-        </span>
-        <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${buka ? 'rotate-180' : ''}`} />
-      </button>
+          <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 lg:text-white/60 transition-transform ${buka ? 'rotate-180' : ''}`} />
+        </button>
+      ) : (
+        <button
+          type="button" onClick={alihkan}
+          className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-left hover:border-slate-300"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <Users className="w-4 h-4 text-slate-400 shrink-0" />
+            <span className="truncate">{ringkas}</span>
+          </span>
+          <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${buka ? 'rotate-180' : ''}`} />
+        </button>
+      )}
 
-      {buka && (
-        <div className="absolute z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] right-0 bg-white rounded-2xl border border-slate-200 shadow-xl p-4 max-h-[70vh] overflow-y-auto">
+      {buka && posisi && createPortal(
+        <div
+          ref={panel}
+          style={{ top: posisi.top, left: posisi.left, width: posisi.width }}
+          className="fixed z-[60] bg-white rounded-2xl border border-slate-200 shadow-xl p-4 max-h-[70vh] overflow-y-auto text-left"
+        >
           {rooms.map((kamar, i) => (
             <div key={i} className={i > 0 ? 'mt-4 pt-4 border-t border-slate-100' : ''}>
               <div className="flex items-center justify-between mb-2">
@@ -137,7 +190,8 @@ export default function GuestPicker({ value, onChange, className = '' }) {
               {t('occupancy.done')}
             </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )
