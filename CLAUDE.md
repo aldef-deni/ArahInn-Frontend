@@ -110,3 +110,18 @@ cron berikutnya sampai 5 kali, lalu berhenti dengan pesan di
 Build lokal (`npx vite build`) **tidak** menangkap ikon lucide yang dipakai tapi
 belum diimpor — itu muncul sebagai layar putih di produksi. Periksa manual
 komponen yang dipakai versus yang diimpor pada berkas yang Anda ubah.
+
+## Crontab server (WAJIB ada, akun cPanel dipakai bersama proyek lain)
+
+```
+* * * * * cd /home/ckgiyjjt/ota-backend && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
+*/5 * * * * /home/ckgiyjjt/ota-backend/auto-deploy.sh
+*/5 * * * * /home/ckgiyjjt/ota-frontend/auto-deploy.sh
+```
+
+⚠️ 25 Nov 2026 ketiganya HILANG — crontab ditimpa saat memasang cron proyek
+lain (`be-wms.aldef.tech`) di akun yang sama. Akibatnya push tidak pernah
+terpasang dan SEMUA tugas terjadwal mati diam-diam (pembatalan booking tak
+dibayar, PPOB, polling RateHawk). Menambah cron WAJIB dengan cara menambah,
+bukan menimpa: `( crontab -l; echo "<baris baru>" ) | crontab -`.
+Gejala "push tidak terpasang" → periksa `crontab -l` lebih dulu.
