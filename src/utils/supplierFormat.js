@@ -128,10 +128,20 @@ export function kebijakanTerbaca(struct, lang) {
         age: (a, b) => `usia ${a}–${b} th`, adult: 'per orang dewasa', child: 'per anak', supp: 'Dukungan visa tersedia', noSupp: 'Tidak ada dukungan visa' }
 
   // "10 EUR per kamar per malam" / "termasuk" / "20%"
+  //
+  // Harga 0 TIDAK selalu berarti gratis. `not_included` + 0 = berbayar tetapi
+  // nominalnya tidak diberikan hotel — dulu tampil "gratis", padahal itulah
+  // biaya yang baru diketahui tamu di hotel (catatan sertifikasi ETG #5).
+  // `unspecified` + 0 = tidak diketahui → tidak menyebut harga sama sekali.
+  // Tanpa field `inclusion` (mis. bagian `children`), 0 berarti gratis.
   const harga = (it, satuan = true) => {
     const angka = Number(it?.price ?? 0)
-    if (it?.inclusion === 'included' || (angka === 0 && it?.inclusion !== 'not_included')) return L.incl
-    if (angka === 0) return L.free
+    if (it?.inclusion === 'included') return L.incl
+    if (angka === 0) {
+      if (it?.inclusion === 'not_included') return L.notIncl
+      if (it?.inclusion === 'unspecified') return ''
+      return L.free
+    }
     const nilai = it?.pricingMethod === 'percent' ? `${angka}%` : `${angka} ${it?.currency || ''}`.trim()
     const unit = satuan ? kata(it?.priceUnit) : ''
     return [nilai, unit].filter(Boolean).join(' ')

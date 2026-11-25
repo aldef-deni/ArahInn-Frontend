@@ -472,7 +472,16 @@ export default function Home() {
             <div className="flex flex-wrap gap-1.5 sm:gap-2 px-4 sm:px-5 py-3 border-t border-slate-100 lg:border-white/15 items-center">
               <span className="text-[11px] sm:text-xs text-slate-400 lg:text-white/45 font-semibold">{t('home.popular')}:</span>
               {popularCities.map(city => (
-                <button key={city} onClick={() => navigate(`/search?city=${city}&checkIn=${today}&checkOut=${tomorrow}&guests=2`)}
+                <button key={city} onClick={() => {
+                  // Membawa tanggal, kamar, dan umur anak yang sudah dipilih di
+                  // kartu yang sama — dulu tombol ini selalu "2 dewasa, 1 kamar,
+                  // hari ini" (catatan sertifikasi ETG #8, #10).
+                  const p = new URLSearchParams()
+                  p.set('city', city)
+                  p.set('checkIn', form.checkIn); p.set('checkOut', form.checkOut)
+                  p.set('guests', totalTamu(occupancy)); p.set('occ', encodeOccupancy(occupancy))
+                  navigate(`/search?${p}`)
+                }}
                   className="px-3 py-1 text-[11px] sm:text-xs rounded-full bg-slate-100 text-slate-600 border border-slate-200 hover:bg-orange-50 hover:text-orange-600 hover:border-orange-200 lg:bg-white/10 lg:text-white/65 lg:border-white/15 lg:hover:bg-white/20 lg:hover:text-white active:scale-95 transition-all font-medium">
                   {city}
                 </button>

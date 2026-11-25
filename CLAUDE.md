@@ -102,6 +102,12 @@ cron berikutnya sampai 5 kali, lalu berhenti dengan pesan di
   sebelum mencari (parameter `occ` + `residencyStore`), sama dengan halaman
   hasil. `GuestPicker` merender panel lewat portal — kartu pencarian halaman
   depan memakai `overflow-hidden` + `backdrop-blur` yang memotong panel biasa.
+- Harga kebijakan 0 BUKAN otomatis gratis: `not_included` + 0 = "dikenakan
+  biaya" (nominal tak diberikan hotel), `unspecified` + 0 = tidak menyebut
+  harga. Dulu tampil "gratis" — persis biaya yang baru diketahui tamu di hotel.
+- Semua jalan pintas pencarian di beranda (tombol kota populer, "di dekat
+  saya") WAJIB membawa tanggal + `occ` dari kartu pencarian; dulu tombol kota
+  populer selalu "2 dewasa, 1 kamar, hari ini".
 - Polling status pemesanan memakai `refetchIntervalInBackground: true`;
   server juga memeriksa sendiri, jadi menutup halaman tidak menghentikannya.
 
