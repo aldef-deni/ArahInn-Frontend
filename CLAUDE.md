@@ -115,9 +115,16 @@ komponen yang dipakai versus yang diimpor pada berkas yang Anda ubah.
 
 ```
 * * * * * cd /home/ckgiyjjt/ota-backend && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
-*/5 * * * * /home/ckgiyjjt/ota-backend/auto-deploy.sh
+*/5 * * * * PHP_BIN=/usr/local/bin/php /home/ckgiyjjt/ota-backend/auto-deploy.sh
 */5 * * * * /home/ckgiyjjt/ota-frontend/auto-deploy.sh
 ```
+
+⚠️ `PHP_BIN=/usr/local/bin/php` di baris auto-deploy backend JANGAN dibuang.
+Tanpa itu cron memakai `php` sistem yang tua → log berisi teks bantuan PHP +
+"Setel PHP_BIN", dan skrip berhenti SEBELUM `git pull` (push backend tidak
+pernah terpasang, frontend tetap jalan). Terjadi 25 Nov 2026 saat crontab
+dipulihkan dari catatan yang lupa memuatnya. Sejak itu skrip juga memilih
+`/usr/local/bin/php` sendiri bila `PHP_BIN` kosong.
 
 ⚠️ 25 Nov 2026 ketiganya HILANG — crontab ditimpa saat memasang cron proyek
 lain (`be-wms.aldef.tech`) di akun yang sama. Akibatnya push tidak pernah
