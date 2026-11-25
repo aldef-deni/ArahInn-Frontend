@@ -1518,7 +1518,20 @@
     "stCANCELLED": "Dibatalkan",
     "stCANCEL_PENDING": "Pembatalan diproses",
     "stCANCEL_FAILED": "Pembatalan gagal",
-    "stPRICE_CHANGED": "Harga berubah"
+    "stPRICE_CHANGED": "Harga berubah",
+    "policiesTitle": "Kebijakan & biaya di hotel",
+    "policiesPaidAtHotel": "Biaya layanan di atas dibayar langsung di hotel bila digunakan, tidak termasuk harga pemesanan.",
+    "roomAmenities": "Fasilitas kamar",
+    "orderDetails": "Rincian pesanan",
+    "orderRoom": "Kamar",
+    "orderMeal": "Makan",
+    "orderTaxesAtHotel": "Pajak dibayar di hotel",
+    "orderTaxesAtHotelNote": "Tidak termasuk harga yang sudah Anda bayar — siapkan saat check-in.",
+    "orderCancellation": "Pembatalan",
+    "penaltyFrom": "Mulai {{from}}: denda {{amount}}",
+    "penaltyAny": "Denda pembatalan: {{amount}}",
+    "stNOT_COMPLETED": "Tidak selesai",
+    "notCompletedNote": "Pemesanan ini tidak diselesaikan dan tidak pernah dikirim ke hotel. Tidak ada biaya."
   },
   "interest": {
     "title": "Ajukan Minat",

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Building2, Loader2 } from 'lucide-react'
 import { supplierHotelApi } from '@/services/index'
 import { formatRupiah } from '@/services/api'
+import SupplierOrderDetail from '@/components/hotel/SupplierOrderDetail'
 
 /**
  * Pemesanan hotel mitra di Riwayat Pesanan.
@@ -81,7 +82,18 @@ export default function SupplierOrderList() {
                     ? `${p.checkIn} – ${p.checkOut}${malam ? ` · ${t('supplier.ordersNights', { count: malam })}` : ''}`
                     : '—'}
                 </p>
-                {p.message && <p className="mt-2 text-xs text-red-500">{p.message}</p>}
+                {p.status === 'NOT_COMPLETED' && (
+                  <p className="mt-2 text-xs text-slate-500">{t('supplier.notCompletedNote')}</p>
+                )}
+                {p.message && p.status !== 'NOT_COMPLETED' && <p className="mt-2 text-xs text-red-500">{p.message}</p>}
+
+                {/* Rincian pesanan di Riwayat Pesanan (catatan ETG #5, #9, #11, #14). */}
+                {p.detail && p.status !== 'NOT_COMPLETED' && (
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-[12px] font-semibold text-brand">{t('supplier.orderDetails')}</summary>
+                    <div className="mt-3"><SupplierOrderDetail detail={p.detail} /></div>
+                  </details>
+                )}
 
                 <div className="mt-3 flex items-end justify-between gap-3">
                   <span className="text-sm font-extrabold text-slate-900">
@@ -148,7 +160,8 @@ function hitungMalam(masuk, keluar) {
 function warnaStatus(status) {
   switch (status) {
     case 'CONFIRMED':      return 'bg-emerald-50 text-emerald-600'
-    case 'CANCELLED':      return 'bg-slate-100 text-slate-500'
+    case 'CANCELLED':
+    case 'NOT_COMPLETED':  return 'bg-slate-100 text-slate-500'
     case 'FAILED':
     case 'CANCEL_FAILED':  return 'bg-red-50 text-red-600'
     default:               return 'bg-blue-50 text-blue-600'

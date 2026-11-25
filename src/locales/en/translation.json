@@ -1518,7 +1518,20 @@
     "stCANCELLED": "Cancelled",
     "stCANCEL_PENDING": "Cancelling",
     "stCANCEL_FAILED": "Cancellation failed",
-    "stPRICE_CHANGED": "Price changed"
+    "stPRICE_CHANGED": "Price changed",
+    "policiesTitle": "Hotel policies & fees",
+    "policiesPaidAtHotel": "The service fees above are paid directly at the hotel if used, and are not included in the booking price.",
+    "roomAmenities": "Room amenities",
+    "orderDetails": "Booking details",
+    "orderRoom": "Room",
+    "orderMeal": "Meals",
+    "orderTaxesAtHotel": "Taxes payable at the hotel",
+    "orderTaxesAtHotelNote": "Not included in the price you paid — please have it ready at check-in.",
+    "orderCancellation": "Cancellation",
+    "penaltyFrom": "From {{from}}: penalty {{amount}}",
+    "penaltyAny": "Cancellation penalty: {{amount}}",
+    "stNOT_COMPLETED": "Not completed",
+    "notCompletedNote": "This booking was not completed and was never sent to the hotel. No charge applies."
   },
   "interest": {
     "title": "Register Interest",

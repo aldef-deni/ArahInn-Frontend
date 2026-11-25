@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Loader2, CheckCircle2, XCircle, Clock, Ban } from 'lucide-react'
 import { supplierHotelApi } from '@/services/index'
+import SupplierOrderDetail from '@/components/hotel/SupplierOrderDetail'
 import { formatRupiah } from '@/services/api'
 
 /**
@@ -38,6 +39,11 @@ export default function SupplierBookingStatus({ partnerOrderId, hotelName, onDon
       if (!d || d.final) return false
       return Math.max(3, Number(d.pollInterval || 5)) * 1000
     },
+    // Tetap polling walau tab di latar belakang. Bawaan react-query
+    // menghentikannya — ETG melihat polling berhenti saat tab tidak aktif
+    // (catatan sertifikasi #15). Server juga memeriksa sendiri lewat
+    // `ratehawk:poll-status`, jadi menutup halaman pun tidak menghentikannya.
+    refetchIntervalInBackground: true,
     retry: false,
   })
 
@@ -97,6 +103,14 @@ export default function SupplierBookingStatus({ partnerOrderId, hotelName, onDon
         body={t('supplier.statusConfirmedBody', { hotel: hotelName })}
         footer={
           <div className="mt-6">
+            {/* Rincian pesanan di halaman konfirmasi: kamar, pajak di hotel,
+                tenggat pembatalan, kebijakan (catatan ETG #5, #9, #11, #14). */}
+            {data?.detail && (
+              <div className="mb-6 max-w-md mx-auto rounded-xl border border-slate-200 p-4">
+                <SupplierOrderDetail detail={data.detail} />
+              </div>
+            )}
+
             {galatBatal && (
               <p className="mb-3 text-[12px] text-red-500">{galatBatal}</p>
             )}

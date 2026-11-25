@@ -3,6 +3,8 @@ import { useForm, useFieldArray } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Loader2, ShieldCheck, Users, ArrowLeft } from 'lucide-react'
 import { formatRupiah } from '@/services/api'
+import SupplierPolicies from '@/components/hotel/SupplierPolicies'
+import { formatTenggat } from '@/utils/supplierFormat'
 
 /**
  * Data tamu untuk pemesanan hotel mitra.
@@ -16,8 +18,8 @@ import { formatRupiah } from '@/services/api'
  *        Bentuk lama (`rooms` + `adults`) masih diterima sebagai cadangan,
  *        tetapi tidak bisa menyatakan anak sama sekali.
  */
-export default function GuestDetailsForm({ rate, rooms = 1, adults = 2, occupancy, submitting, onSubmit, onCancel }) {
-  const { t } = useTranslation()
+export default function GuestDetailsForm({ rate, rooms = 1, adults = 2, occupancy, policies, checkInOut, submitting, onSubmit, onCancel }) {
+  const { t, i18n } = useTranslation()
   const [agreed, setAgreed] = useState(false)
 
   // Susunan kamar mengikuti komposisi yang dipakai saat mencari. Jumlah DAN
@@ -145,13 +147,22 @@ export default function GuestDetailsForm({ rate, rooms = 1, adults = 2, occupanc
             muted
           />
         ))}
+        {/* Tenggat DITULIS lengkap dengan zona waktunya, bukan "sampai batas
+            waktu yang tertera" (catatan sertifikasi ETG #11). */}
         <p className="pt-1 text-[11px] text-slate-500 flex items-start gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-px text-emerald-600" />
-          {cancel.refundable
-            ? t('supplier.refundableNote')
+          {cancel.refundable && formatTenggat(cancel.freeCancellationBefore, i18n.language)
+            ? t('supplier.freeCancelUntil', { deadline: formatTenggat(cancel.freeCancellationBefore, i18n.language) })
             : t('supplier.nonRefundableNote')}
         </p>
       </div>
+
+      {/* Kebijakan hotel SEBELUM memesan (catatan sertifikasi ETG #5). */}
+      {policies && (
+        <div className="mt-4">
+          <SupplierPolicies policies={policies} checkInOut={checkInOut} ringkas />
+        </div>
+      )}
 
       <label className="mt-4 flex items-start gap-2.5 cursor-pointer">
         <input

@@ -16,6 +16,8 @@ import ResidencySelect from '@/components/hotel/ResidencySelect'
 import { useResidencyStore } from '@/store/residencyStore'
 import SupplierBookingStatus from '@/components/hotel/SupplierBookingStatus'
 import GuestDetailsForm from '@/components/hotel/GuestDetailsForm'
+import SupplierPolicies from '@/components/hotel/SupplierPolicies'
+import { formatPajak, formatTenggat } from '@/utils/supplierFormat'
 import { decodeOccupancy, occupancyKeApi } from '@/utils/occupancy'
 
 /**
@@ -249,6 +251,8 @@ export default function SupplierHotel() {
           rooms={criteria.rooms}
           adults={criteria.adults}
           occupancy={occupancy}
+          policies={hotel.importantInfo}
+          checkInOut={hotel.checkInOut}
           submitting={createBooking.isPending}
           onCancel={() => { setConfirmedRate(null); setPrebookToken(null); setSelectedRate(null) }}
           onSubmit={(payload) => createBooking.mutate(payload)}
@@ -288,13 +292,33 @@ function RateRow({ rate, busy, disabled, onSelect }) {
   // Sub-komponen yang memakai t() WAJIB memanggil useTranslation sendiri;
   // mengandalkan `t` dari komponen induk hanya jalan di dev dan memunculkan
   // layar putih di produksi.
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const cancel = rate.cancellation ?? {}
   const taxesAtHotel = rate.taxesAtHotel ?? []
+  // Foto & fasilitas kamar dari konten statis, dicocokkan ke rate lewat
+  // rg_ext oleh backend (catatan sertifikasi ETG #6).
+  const fotoKamar = (rate.roomImages ?? []).slice(0, 4)
+  const fasilitas = (rate.roomAmenities ?? []).slice(0, 8)
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-4 hover:border-brand/40 transition-colors">
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        {fotoKamar.length > 0 && (
+          <div className="flex sm:flex-col gap-1.5 shrink-0">
+            <img src={fotoKamar[0]} alt={rate.roomName} loading="lazy"
+                 onError={(e) => { e.currentTarget.style.display = 'none' }}
+                 className="w-full sm:w-36 h-28 sm:h-24 rounded-xl object-cover bg-muted" />
+            {fotoKamar.length > 1 && (
+              <div className="hidden sm:grid grid-cols-3 gap-1">
+                {fotoKamar.slice(1).map((src, i) => (
+                  <img key={i} src={src} alt="" loading="lazy"
+                       onError={(e) => { e.currentTarget.style.display = 'none' }}
+                       className="w-full h-10 rounded-md object-cover bg-muted" />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         <div className="flex-1 min-w-0">
           <h3 className="font-bold text-slate-800">{rate.roomName}</h3>
 
@@ -305,7 +329,7 @@ function RateRow({ rate, busy, disabled, onSelect }) {
 
             {cancel.refundable ? (
               <Badge tone="green" icon={ShieldCheck}>
-                {t('supplier.freeCancelUntil', { deadline: formatDeadline(cancel.freeCancellationBefore) })}
+                {t('supplier.freeCancelUntil', { deadline: formatTenggat(cancel.freeCancellationBefore, i18n.language) ?? '-' })}
               </Badge>
             ) : (
               <Badge tone="slate" icon={Ban}>{t('supplier.nonRefundable')}</Badge>
@@ -321,7 +345,14 @@ function RateRow({ rate, busy, disabled, onSelect }) {
               perkiraan, karena pembayarannya dilakukan di tempat. */}
           {taxesAtHotel.length > 0 && (
             <p className="mt-2 text-[11px] text-slate-500">
-              {t('supplier.plusTaxes', { list: taxesAtHotel.map(pajak => formatTax(pajak)).join(', ') })}
+              {t('supplier.plusTaxes', { list: taxesAtHotel.map(pajak => formatPajak(pajak)).join(', ') })}
+            </p>
+          )}
+
+          {fasilitas.length > 0 && (
+            <p className="mt-2 text-[11px] text-slate-500">
+              <span className="font-semibold text-slate-600">{t('supplier.roomAmenities')}:</span>{' '}
+              {fasilitas.map(f => String(f).replace(/[-_]/g, ' ')).join(', ')}
             </p>
           )}
         </div>
@@ -349,37 +380,17 @@ function RateRow({ rate, busy, disabled, onSelect }) {
 
 function ImportantInfo({ info, checkInOut }) {
   const { t } = useTranslation()
-  const struct = info?.struct
-  const extra  = info?.extraInfo
 
-  if (!struct && !extra && !checkInOut) return null
+  if (!info?.struct && !info?.extraInfo && !checkInOut) return null
 
+  // SELURUH metapolicy_struct sebagai kalimat terbaca — dulu hanya 6 bagian
+  // pertama dalam bentuk mentah (catatan sertifikasi ETG #5).
   return (
     <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
-      <h3 className="flex items-center gap-2 font-bold text-amber-900 text-sm">
+      <h3 className="flex items-center gap-2 font-bold text-amber-900 text-sm mb-2">
         <AlertTriangle className="w-4 h-4" /> {t('supplier.importantInfo')}
       </h3>
-
-      {checkInOut && (checkInOut.checkInTime || checkInOut.checkOutTime) && (
-        <p className="mt-2 text-xs text-amber-900/80">
-          {t('supplier.checkInOut', { in: checkInOut.checkInTime ?? '-', out: checkInOut.checkOutTime ?? '-' })}
-        </p>
-      )}
-
-      {extra && (
-        <p className="mt-2 text-xs text-amber-900/80 leading-relaxed whitespace-pre-line">{extra}</p>
-      )}
-
-      {struct && typeof struct === 'object' && (
-        <ul className="mt-2 space-y-1">
-          {Object.entries(struct).slice(0, 6).map(([key, value]) => (
-            <li key={key} className="text-xs text-amber-900/80">
-              <span className="font-semibold capitalize">{key.replace(/_/g, ' ')}:</span>{' '}
-              {summarizePolicy(value)}
-            </li>
-          ))}
-        </ul>
-      )}
+      <SupplierPolicies policies={info} checkInOut={checkInOut} />
     </div>
   )
 }
@@ -422,42 +433,6 @@ function SkeletonPage() {
 
 /* ── Pembantu ──────────────────────────────────────────────────── */
 
-/**
- * Pajak dari supplier memakai mata uang properti (mis. 17,70 USD).
- * Menampilkannya sebagai Rupiah tanpa konversi membuat "17,70 USD" terbaca
- * "Rp 18" — jadi mata uang aslinya selalu ditampilkan, dengan perkiraan Rupiah
- * sebagai keterangan tambahan.
- */
-function formatTax(t) {
-  const label = String(t.name ?? '').replace(/_/g, ' ')
-  const asli  = `${t.currency ?? ''} ${Number(t.amount ?? 0).toLocaleString('id-ID', {
-    minimumFractionDigits: 2, maximumFractionDigits: 2,
-  })}`.trim()
-
-  return t.amountIdr
-    ? `${label} ${asli} (±${formatRupiah(t.amountIdr)})`
-    : `${label} ${asli}`
-}
-
-function formatDeadline(iso) {
-  if (!iso) return '-'
-  try {
-    // Backend mengirim UTC; tampilkan dalam zona waktu perangkat customer.
-    return new Date(iso).toLocaleString('id-ID', {
-      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-    })
-  } catch {
-    return '-'
-  }
-}
-
-function summarizePolicy(value) {
-  if (value == null) return '-'
-  if (typeof value === 'string' || typeof value === 'number') return String(value)
-  if (Array.isArray(value)) {
-    return value.length
-      ? value.map(v => (typeof v === 'object' ? Object.values(v).filter(Boolean).join(' ') : String(v))).join('; ')
-      : 'Tidak ada'
-  }
-  return Object.values(value).filter(v => typeof v !== 'object').join(' ') || '-'
-}
+// Format pajak, tenggat, dan kebijakan kini satu sumber di
+// '@/utils/supplierFormat' — dipakai juga form pemesanan, konfirmasi, dan
+// Riwayat Pesanan.
