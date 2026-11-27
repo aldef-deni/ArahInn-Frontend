@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { BedDouble, Utensils, Receipt, ShieldCheck, Ban } from 'lucide-react'
+import { BedDouble, Utensils, Receipt, ShieldCheck, Ban, Info } from 'lucide-react'
 import SupplierPolicies from '@/components/hotel/SupplierPolicies'
 import { formatPajak, formatTenggat } from '@/utils/supplierFormat'
 
@@ -61,7 +61,13 @@ export default function SupplierOrderDetail({ detail }) {
         </Baris>
       )}
 
-      <SupplierPolicies policies={detail.policies} checkInOut={detail.checkInOut} ringkas />
+      {/* TERBUKA, bukan dilipat: sesudah memesan tamu mencari jam check-in,
+          deposit, dan biaya di sini (catatan ETG 26.11 #1). */}
+      {(detail.policies?.struct || detail.policies?.extraInfo || detail.checkInOut) && (
+        <Baris icon={Info} label={t('supplier.policiesTitle')}>
+          <SupplierPolicies policies={detail.policies} checkInOut={detail.checkInOut} />
+        </Baris>
+      )}
     </div>
   )
 }

@@ -102,6 +102,9 @@ cron berikutnya sampai 5 kali, lalu berhenti dengan pesan di
   sebelum mencari (parameter `occ` + `residencyStore`), sama dengan halaman
   hasil. `GuestPicker` merender panel lewat portal — kartu pencarian halaman
   depan memakai `overflow-hidden` + `backdrop-blur` yang memotong panel biasa.
+- Kebijakan hotel di konfirmasi & Riwayat Pesanan tampil TERBUKA (bukan
+  `<details>` terlipat) di `SupplierOrderDetail`. ETG 26.11 tidak menemukannya
+  — sebabnya data hotel kosong di backend, tapi jangan dilipat lagi.
 - Harga kebijakan 0 BUKAN otomatis gratis: `not_included` + 0 = "dikenakan
   biaya" (nominal tak diberikan hotel), `unspecified` + 0 = tidak menyebut
   harga. Dulu tampil "gratis" — persis biaya yang baru diketahui tamu di hotel.
