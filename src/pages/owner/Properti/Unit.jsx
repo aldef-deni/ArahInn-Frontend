@@ -61,10 +61,21 @@ const plansFromRoom = (r, type) => {
   const single = type === 'weekly' ? r?.weeklyPrice : r?.monthlyPrice
   return single ? [{ label: 'Standar', desc: '', price: single }] : []
 }
-// Buang opsi tak valid (label kosong / harga ≤ 0) sebelum dikirim ke server
+// Opsi berharga > 0 dikirim; yang belum diberi nama DIBERI nama ("Standar",
+// "Opsi 2", …), bukan dibuang. Dulu opsi tanpa nama dibuang diam-diam sementara
+// notif berkata "Kamar diperbarui" — harga mingguan/bulanan yang diketik hilang
+// setelah refresh. Backend (RoomController::sanitizePlans) melakukan hal sama.
 const cleanPlans = (plans) => (plans || [])
-  .filter(p => p && String(p.label).trim() && Number(p.price) > 0)
-  .map(p => ({ label: String(p.label).trim(), desc: String(p.desc || '').trim(), price: Number(p.price) }))
+  .filter(p => p && Number(p.price) > 0)
+  .map((p, i) => ({
+    label: String(p.label || '').trim() || (i === 0 ? 'Standar' : `Opsi ${i + 1}`),
+    desc: String(p.desc || '').trim(),
+    price: Number(p.price),
+  }))
+// Opsi yang sudah diberi nama/deskripsi tapi harganya kosong → jangan simpan
+// diam-diam; minta pemilik melengkapinya.
+const opsiTanpaHarga = (plans) => (plans || [])
+  .filter(p => p && (String(p.label || '').trim() || String(p.desc || '').trim()) && !(Number(p.price) > 0))
 
 export default function PropertiUnit() {
   const { hotel }  = useOutletContext()
@@ -105,7 +116,12 @@ export default function PropertiUnit() {
     setForm({
       name: r.name,
       type: r.type,
-      base_price: r.basePrice,
+      // `basePrice` dari daftar kamar SUDAH ditimpa harga kalender hari ini
+      // (RoomController::byHotel); harga dasar aslinya ada di `defaultPrice`.
+      // Dulu yang dimuat harga hari ini, jadi harga yang diketik tampak tidak
+      // berubah setelah refresh — dan menyimpan ulang menulis harga hari ini
+      // sebagai harga dasar.
+      base_price: r.defaultPrice ?? r.basePrice,
       weekly_plans: plansFromRoom(r, 'weekly'),
       monthly_plans: plansFromRoom(r, 'monthly'),
       max_guests: r.maxGuests,
@@ -200,6 +216,15 @@ export default function PropertiUnit() {
   }
 
   const handleSubmit = () => {
+    const kurang = [...opsiTanpaHarga(form.weekly_plans), ...opsiTanpaHarga(form.monthly_plans)]
+    if (kurang.length) {
+      toast({
+        title: 'Harga opsi menginap lama belum diisi.',
+        description: `Isi harga untuk: ${kurang.map(p => String(p.label || '').trim() || 'opsi tanpa nama').join(', ')} — atau hapus opsinya.`,
+        variant: 'destructive',
+      })
+      return
+    }
     const payload = buildPayload()
     editing ? editMutation.mutate(payload) : addMutation.mutate(payload)
   }

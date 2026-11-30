@@ -95,6 +95,15 @@ cron berikutnya sampai 5 kali, lalu berhenti dengan pesan di
 - Hitungannya ada di backend (`App\Support\KetersediaanKamar`). Jangan
   menghitung ulang di frontend.
 
+## Harga kamar & opsi menginap lama (halaman Unit)
+
+- `basePrice` dari `GET /hotels/{id}/rooms` SUDAH ditimpa harga kalender hari
+  ini; harga dasar asli = `defaultPrice`. Form edit WAJIB memuat
+  `defaultPrice` — dulu harga yang diketik tampak tak berubah setelah refresh.
+- Opsi mingguan/bulanan berharga tanpa nama DIBERI nama ("Standar", "Opsi 2"),
+  bukan dibuang. Dulu dibuang diam-diam sementara notif "Kamar diperbarui".
+  Opsi bernama tanpa harga → tolak dengan pesan, jangan simpan diam-diam.
+
 ## Hotel mitra (RateHawk)
 
 - **Satu sumber format: `src/utils/supplierFormat.js`** (tenggat pembatalan,
