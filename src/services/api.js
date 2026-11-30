@@ -27,6 +27,18 @@ const convertKeysDeep = (value, keyConverter) => {
   )
 }
 
+/**
+ * Kembalikan data dari API (sudah camelCase oleh interceptor) ke snake_case.
+ *
+ * WAJIB dipakai bila data API digabung ke state form yang memakai kunci
+ * snake_case. Tanpa ini objek form berisi DUA versi tiap field
+ * (`discount_percent` yang diedit + `discountPercent` dari API); interceptor
+ * request menjadikan keduanya `discount_percent`, dan yang belakangan — nilai
+ * LAMA — menang. Simpan dilaporkan berhasil, tetapi tidak ada yang berubah
+ * (bug Rate Plan mingguan/bulanan, Nov 2026).
+ */
+export const keSnakeCase = (value) => convertKeysDeep(value, toSnakeKey)
+
 // Endpoint auth publik: 401/404 di sini artinya KREDENSIAL SALAH (email/password),
 // bukan sesi kedaluwarsa. Jangan dipicu refresh-token / logout / redirect —
 // biarkan halaman login & daftar menampilkan error per kolom.

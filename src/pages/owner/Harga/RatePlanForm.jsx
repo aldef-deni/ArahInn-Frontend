@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useOutletContext, useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { hotelApi } from '@/services/hotelApi'
+import { keSnakeCase } from '@/services/api'
 import { useToast } from '@/hooks/use-toast'
 import { ChevronUp, Info, AlertCircle, Loader2, X } from 'lucide-react'
 import { cn } from '@/utils'
@@ -191,14 +192,19 @@ export default function RatePlanForm() {
 
   useEffect(() => {
     if (existingPlan) {
+      // Data API sudah camelCase (interceptor), form ini snake_case. Tanpa
+      // dikembalikan ke snake_case, nilai lama `discountPercent`/`minNights`/
+      // `parentRatePlanId` menimpa hasil edit saat disimpan — notif
+      // "berhasil" tapi setelah refresh tidak berubah. Lihat keSnakeCase().
+      const plan = keSnakeCase(existingPlan)
       setForm({
         ...DEFAULT_FORM,
-        ...existingPlan,
-        cancellation_detail: existingPlan.cancellation_detail || DEFAULT_FORM.cancellation_detail,
-        target_settings: existingPlan.target_settings || DEFAULT_FORM.target_settings,
-        room_ids: existingPlan.room_ids || [],
-        meal_options: existingPlan.meal_options || [],
-        blackout_dates: existingPlan.blackout_dates || [],
+        ...plan,
+        cancellation_detail: plan.cancellation_detail || DEFAULT_FORM.cancellation_detail,
+        target_settings: plan.target_settings || DEFAULT_FORM.target_settings,
+        room_ids: plan.room_ids || [],
+        meal_options: plan.meal_options || [],
+        blackout_dates: plan.blackout_dates || [],
       })
     }
   }, [existingPlan])

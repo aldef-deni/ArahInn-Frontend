@@ -72,6 +72,13 @@ cron berikutnya sampai 5 kali, lalu berhenti dengan pesan di
 - **Setiap sub-komponen yang memakai `t()` wajib memanggil `useTranslation()`
   sendiri.** Meminjam `t` dari induk lolos di dev lalu memunculkan layar putih
   di produksi.
+- **Data API sudah camelCase, form snake_case → JANGAN di-spread langsung.**
+  `{...DEFAULT_FORM, ...dataApi}` membuat dua versi tiap field
+  (`discount_percent` diedit + `discountPercent` lama); interceptor request
+  menjadikan keduanya `discount_percent` dan yang belakangan (nilai LAMA)
+  menang. Notif "berhasil", tapi setelah refresh tak berubah — terjadi di
+  Rate Plan mingguan/bulanan (Nov 2026). Pakai `keSnakeCase()` dari
+  `@/services/api`, atau petakan field satu per satu.
 - **Halaman `/admin/*` tidak diterjemahkan** (0 dari 23 memakai i18n). Itu
   konvensi yang disengaja — jangan "memperbaikinya" tanpa diminta.
 - **Jangan menguji skrip dengan `git reset --hard HEAD~1` lalu menjalankannya**:
